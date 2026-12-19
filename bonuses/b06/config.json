@@ -1,0 +1,15 @@
+{
+  "leaves": [
+    7,
+    15,
+    31
+  ],
+  "iterations": [
+    50,
+    120
+  ],
+  "positive_weights": [
+    1,
+    3
+  ]
+}
