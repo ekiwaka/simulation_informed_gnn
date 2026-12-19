@@ -1,0 +1,5 @@
+{
+  "file": "src/evaluation.py",
+  "sha256": "ee4387d828044cb16850edf3d27636bad24e2fca9cc38ba44ccbb941f319a184",
+  "change": "Store subject IDs as Unicode in NPZ archives for pickle-free reading. Existing predictions and numeric score arrays retained."
+}

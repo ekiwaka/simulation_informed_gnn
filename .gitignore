@@ -1,0 +1,11 @@
+data/*
+!data/README.md
+**/adjacency/
+*.npy
+*.zip
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.smoke/
+.DS_Store
+.develop/

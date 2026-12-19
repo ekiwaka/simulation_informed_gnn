@@ -1,0 +1,219 @@
+{
+  "config": {
+    "seeds": [
+      11,
+      29,
+      47,
+      71,
+      101
+    ],
+    "split_seed": 2026,
+    "bootstrap_seed": 8701,
+    "draws": 2000,
+    "logistic_C": [
+      0.001,
+      0.01,
+      0.1,
+      1,
+      10,
+      100
+    ],
+    "logistic_weights": [
+      1,
+      3,
+      12
+    ],
+    "network": {
+      "width": 32,
+      "epochs": 150,
+      "patience": 22,
+      "lr": 0.01,
+      "l2": 0.0005,
+      "positive_weight": 3,
+      "dropout": 0.15,
+      "depth": 1
+    },
+    "fusion_weights": [
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9
+    ],
+    "confidence_cutoff": 0.5,
+    "overlap_k": 5
+  },
+  "data_sha256": "11bfbb22bc5fd29084227233868341feb592219391101fd2209e670aaa2e5b7e",
+  "selection": {
+    "tune": [
+      "sub-023",
+      "sub-024",
+      "sub-033",
+      "sub-045",
+      "sub-047",
+      "sub-049",
+      "sub-059",
+      "sub-078",
+      "sub-093",
+      "sub-102",
+      "sub-103",
+      "sub-109",
+      "sub-123",
+      "sub-137"
+    ],
+    "calibration": [
+      "sub-005",
+      "sub-012",
+      "sub-017",
+      "sub-029",
+      "sub-030",
+      "sub-037",
+      "sub-054",
+      "sub-062",
+      "sub-074",
+      "sub-075",
+      "sub-085",
+      "sub-120",
+      "sub-121",
+      "sub-136"
+    ],
+    "tune_prevalence": 0.0703781512605042,
+    "candidate_ap": {
+      "logistic": 0.41471986299097013,
+      "real": 0.49440389664751694,
+      "simulation": 0.3726526374382522,
+      "average": 0.5848647333509767,
+      "informed": 0.6569237993191275
+    },
+    "choice": "informed",
+    "simulation_weight": 0.6,
+    "baseline_C": 0.1,
+    "baseline_positive_weight": 12,
+    "epochs": {
+      "real": [
+        51,
+        145,
+        60,
+        47,
+        41
+      ],
+      "shuffled": [
+        89,
+        45,
+        39,
+        54,
+        33
+      ],
+      "identity": [
+        100,
+        22,
+        54,
+        75,
+        34
+      ],
+      "A": [
+        91,
+        105,
+        48,
+        52,
+        47
+      ],
+      "B": [
+        150,
+        140,
+        145,
+        150,
+        146
+      ]
+    }
+  },
+  "preprocessing": "Observed train z scores, zero fill and B flag. B-only absent uses training prevalence.",
+  "models": "Weighted mean GraphSAGE, logistic and independent simulation. See settings and epochs.",
+  "settings": {
+    "real": [
+      "real",
+      "AB"
+    ],
+    "shuffled": [
+      "shuffled",
+      "AB"
+    ],
+    "identity": [
+      "identity",
+      "AB"
+    ],
+    "A": [
+      "real",
+      "A"
+    ],
+    "B": [
+      "real",
+      "B"
+    ]
+  },
+  "decision": "Maximum tuning AP, in listed order on ties. No seed selection.",
+  "fusion": "Calibrate clipped logits on reserved validation subjects. Average probabilities or gate by confidence.",
+  "intervals": "Paired subject percentile 95%, point estimates on mean probabilities",
+  "pairs": [
+    [
+      "real",
+      "logistic"
+    ],
+    [
+      "real",
+      "identity"
+    ],
+    [
+      "real",
+      "shuffled"
+    ],
+    [
+      "real",
+      "A"
+    ],
+    [
+      "real",
+      "B"
+    ],
+    [
+      "informed",
+      "real"
+    ],
+    [
+      "informed",
+      "simulation"
+    ],
+    [
+      "informed",
+      "average"
+    ]
+  ],
+  "model_sha256": "2799d8575ed6bf32345c236752ba14dea8019a0ef4957b32a5857e5dde2ebccc",
+  "analysis": {
+    "contrasts": "AP, ROC and Dice on seed ensembles. Whole subjects with replacement. Also real vs A and B among B-present.",
+    "error_review": "Compare real versus logistic true positives entering or leaving evaluation top-k. Summarise degree, strength and neighbour positive mass.",
+    "agreement": "Within-subject Spearman and fixed top-five overlap. Correlate disagreement with confidence, B availability, A missingness, density and strength."
+  },
+  "source": {
+    "src/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/baseline.py": "5d63988606c1e42480421171a03774e3878ec9900b8bc312510b6779cd09b7d2",
+    "src/cli.py": "92c461a8faffb7979092e59c9cc3380b90bbe26ad17ac7ee077d4fa36f439bbc",
+    "src/data.py": "25a52c9c8cbef6cc8dab00d801a5b8376a7f9296cc6ef64300e9a22c565659c2",
+    "src/development.py": "0f1bd06493e5a475acbb47ef7d7f34a0c2782f7e1fd1ce83e7b6ca339e82d3ae",
+    "src/evaluation.py": "152e47f1f0b79de63be2fe9ed13a1235d61aa6b59fd794e88b2f11a79928d7ee",
+    "src/gnn.py": "f4d8f0fad7ea2d2743ee934ed1de0347c7ff1f947ef14d5fc030fab83e8181bc",
+    "src/graph_ablations.py": "132b456aa5b2f49ff0c6e459ebdca37424ac830de87ad68cea60fc3b00e5854d",
+    "src/metrics.py": "4e13702d14c026131c132ca6bf0879721f31f9b3de8b231f5e1bae8448a87d3a",
+    "src/multimodal.py": "3e472b329907d8db1251488c726067c661afc9605afda2e95e2e9806fc6dcbbc",
+    "src/preprocessing.py": "f6836a6c562054a0815be0a8a876e06a25ea1ca78969157edfe1ba9aa90d221b",
+    "src/reporting.py": "e20bac2a4c2151e4ca1111ccf350e95663acea90c03e0556973325c663e9aeb1",
+    "src/simulation.py": "23dc5d3be340f6a5ffe9d8064ba471ee8bd9ef626aba210d79415ee01878adbd",
+    "src/statistical_analysis.py": "626ef5d562dafa38642e6e4540d0f381ea4a2220c08275801c807ecba12ef008",
+    "src/training.py": "d74ed958aef6f725cfe13957f3be8afe9cbb595a0bddaa709c4a7e42e96feb16",
+    "src/visualization.py": "f7d452def0ac75711766aa8fa58c279b42f4d1ef8b7f9a888676e2acf92bd79d"
+  }
+}
