@@ -1,23 +1,21 @@
 # Simulation-informed node localisation
 
-Given a weighted graph of 68 regions, which nodes are likely to be abnormal? This project compares a node-wise logistic regression with a weighted GraphSAGE model, then combines the graph predictions with an independent simulation.
+Each subject has a graph of 68 brain regions. The task is to assign a probability of abnormality to each region. I started with a node-wise logistic regression, then tested whether a region’s neighbours, a second set of measurements and an independent simulation each improved the ranking.
 
-[Core experiments](#reproduce-the-results) · [Bonus experiments](#run-the-bonus-experiments) · [Missing files](#rebuilding-missing-files) · [Results](#results) · [Report](REPORT.pdf)
+On the 28 test subjects, average precision rose from **0.468** with logistic regression to **0.538** with the graph model and **0.693** after incorporating the simulation. The positive rate was **0.072**. The [report](REPORT.md) covers the full comparison. The [graph analysis](ANALYSIS.md) follows the individual regions that changed rank. The [bonus experiments](BONUS.md) examine eight further questions, including how much the edge weights matter and whether a learned fusion rule improves on the submitted model.
 
-## Reproduce the results
+## Running the project
 
-The commands below use Bash or zsh on macOS or Linux. The reference run used Python 3.11.18 on a Macbook. Training runs entirely on CPU. You only need the supplied dataset and the packages in [requirements.txt](requirements.txt).
+The project runs on CPU from a terminal. The original run used Python 3.11 on macOS.
 
-### 1. Set up Python
-
-If you have access to the GitHub repository, clone it and enter the project directory.
+### 1. Set up the environment
 
 ```bash
 git clone https://github.com/ekiwaka/simulation_informed_gnn.git
 cd simulation_informed_gnn
 ```
 
-If you downloaded the ZIP, extract it and open the folder containing `src/` and `requirements.txt` instead. Run all remaining commands from that folder.
+Run all commands from the base folder.
 
 ```bash
 python3.11 -m venv .venv
@@ -27,116 +25,80 @@ python -m pip check
 source .venv/bin/activate
 ```
 
-### 2. Place the supplied data
+### 2. Add the data
 
-The raw data are excluded from Git. Put the original `DATA_P2.zip` one directory above the project and run the following once. Adjust the filename if your browser added a suffix.
+Place the supplied `data/` folder in the project root, alongside `src/`. The file `data/subjects.csv` and the directory `data/adjacency/` should both be visible from there. The raw data is excluded from Git.
 
-```bash
-python -m zipfile -e ../DATA_P2.zip data/
-cp -R data/DATA_P2/candidate_package/data/. data/
-```
-
-### 2. Place the supplied data
-
-Extract `DATA_P2.zip` and place the `data/` folder from `DATA_P2/candidate_package/` in the root directory of the repository.
-
-The resulting directory structure should be:
-
-```text
-simulation_informed_gnn/
-├── data/
-│   ├── adjacency/
-│   ├── modality_A.csv
-│   ├── modality_B.csv
-│   ├── node_labels.csv
-│   ├── region_names.csv
-│   ├── simulation_scores.csv
-│   └── subjects.csv
-├── src/
-├── configs/
-├── tests/
-└── requirements.txt
-```
-
-The raw dataset is excluded from git.
-
-### 3. Test the installation
+### 3. Run the core experiments
 
 ```bash
-python -m unittest discover -v
-python -m src.cli --mode smoke
-```
-
-The core has seven tests. With all eight extensions installed, there are 15. A skipped integration test usually means Python could not find `data/subjects.csv`.
-
-The smoke run uses one seed and three epochs. It writes to `.smoke/` and stops before test evaluation. For a full training and validation run without scoring test subjects, use `python -m src.cli --mode develop`. Its outputs go to `.develop/`.
-
-### 4. Train, evaluate and validate the predictions
-
-```bash
-python -m src.cli --data-dir data --config configs/default.json
+python -m src.cli
 python -m src.cli --mode check
 ```
 
-The first command trains from scratch, selects the model on validation subjects and saves the settings before evaluating the test split.
+The first command uses [configs/default.json](configs/default.json). It fits the baseline, trains all graph variants, selects the fusion rule on validation data and records the choice before evaluating the test subjects. A full run replaces `predictions.csv` and regenerates the tables and figures.
 
-The second command should print `Verified all 1,904 test predictions`. It checks that all 28 test subjects have exactly one prediction per node, sorted by subject and node ID, with finite probabilities in [0, 1].
+The second command checks the column names, subject and node IDs, row order and probability range. A successful check prints `Verified all 1,904 test predictions`. You can run this check on the supplied CSV before training.
 
-| Output | What to inspect |
-|---|---|
-| `predictions.csv` | The three submission columns, `subject_id`, `node_id` and `prob_abnormal` |
-| `results/consolidated_results.csv` | Overall performance and separate results for subjects with and without modality B |
-| `results/seeds.csv` | Individual runs for seeds 11, 29, 47, 71 and 101 |
-| `results/differences.csv` | Paired performance differences and 95% intervals |
-| `results/node_changes.csv` | Region names and rank changes relative to logistic regression |
-| `results/manifest.json` | Tuning and calibration subjects, selected model, hyperparameters and data fingerprint |
-| `figures/` | Precision–recall curves, graph comparisons, missingness and simulation agreement |
+### 4. Run the bonus experiments
 
-## Run the bonus experiments
+Complete the core run in step 3 before starting the bonuses. Each bonus reads the saved core run and writes to its own results directory under `bonuses/`. The submitted predictions stay unchanged.
 
-Run the full core pipeline once before starting. All eight experiments reuse the same fitted models and test scores. They write to separate directories and leave the submitted predictions unchanged.
-
-
-### Run one experiment or all eight
-
-Run one experiment by its module name. For example, to compare propagation depths, run the following.
+To run one experiment, use its module name. This command compares one, two and three propagation steps.
 
 ```bash
 python -m bonuses.b03 --data-dir data
 ```
 
-To run all eight in order, use this block. It stops at the first error.
+To run all eight in Bash or zsh, use the following block. The loop stops if a module fails.
 
 ```bash
 (
   set -e
   for id in 01 02 03 04 05 06 07 08; do
-    echo "Running b${id}"
     python -m "bonuses.b${id}" --data-dir data
   done
   python -m src.cli --mode check
 )
 ```
 
-Each module has its own configuration, analysis and results. For example, `bonuses/b03.py` reads `bonuses/b03/config.json` and writes to `bonuses/b03/results/`. The interpretation is in `bonuses/b03/ANALYSIS.md`.
+| Module | Question | Results |
+| --- | --- | --- |
+| `b01` | Does overlap with the intervention mask differ by outcome? | [Effect size and permutation test](bonuses/b01/results/association.csv) |
+| `b02` | Are predictions less reliable where the five models disagree? | [Error by ensemble spread](bonuses/b02/results/bin.csv) |
+| `b03` | How far should information travel across the graph? | [Propagation depth](bonuses/b03/results/consolidated_results.csv) |
+| `b04` | How much do the individual edge weights matter? | [Weight permutation](bonuses/b04/results/differences.csv) |
+| `b05` | What happens when weak edges are removed? | [Edge thresholds](bonuses/b05/results/consolidated_results.csv) |
+| `b06` | Does gradient boosting improve on logistic regression? | [Non-graph baselines](bonuses/b06/results/consolidated_results.csv) |
+| `b07` | Does hiding B during training help when B is missing at test time? | [Subjects without B](bonuses/b07/results/absent_intervals.csv) |
+| `b08` | Can a learned combination improve on the fixed fusion rule? | [Stacked model](bonuses/b08/results/differences.csv) |
 
-| Module | Experiment | Start with |
-|---|---|---|
-| `b01` | Intervention overlap and outcome | `association.csv` |
-| `b02` | Per-node ensemble uncertainty | `uncertainty.csv` |
-| `b03` | One, two and three propagation steps | `dispersion.csv` |
-| `b04` | Randomised weights on the original edges | `differences.csv` |
-| `b05` | Edge sparsification | `graphs.csv` |
-| `b06` | Histogram gradient boosting | `grid.csv` |
-| `b07` | Modality dropout versus imputation | `present_intervals.csv` and `absent_intervals.csv` |
-| `b08` | Learned graph–simulation fusion | `coefficients.csv` |
+If a bonus cannot find `models.joblib` or `scores.npz`, run `python -m src.cli` with the default configuration. Git excludes the fitted models, score arrays and checksums. The bonus modules check these files against the run manifest. If you have changed the data or configuration, regenerate the core outputs before rerunning a bonus.
 
-Modules `b03` through `b08` also write `consolidated_results.csv`, `seeds.csv` and `differences.csv`. Only `b01` reads the intervention and outcome fields.
+## Tests and development
 
+| Command | Purpose |
+| --- | --- |
+| `python -m unittest discover -v` | Run the 15 core and bonus tests with the data in place. |
+| `python -m src.cli --mode smoke` | Check the training pipeline with one seed and up to three epochs. Writes to `.smoke/`. |
+| `python -m src.cli --mode develop` | Train and select models using only the training and validation subjects. Writes to `.develop/`. |
 
-## Implementation notes
+Use `develop` when changing model settings. Both development modes leave the submitted predictions and full-run results intact.
 
-- **Graph model.** Each node keeps its own embedding and receives a weighted mean of its neighbours’ embeddings. The [NumPy implementation](src/gnn.py) uses dense matrices because each graph is only 68 × 68. The [tests](tests/test_core.py) check the gradients by finite differences.
-- **Missing data.** The preprocessing code fills gaps in modality A with training-set means and replaces missing B features with zero after standardisation. A flag identifies the 35 subjects who lack modality B entirely. In the B-only experiment, every node for those subjects receives the training prevalence, so the model cannot rank their regions.
-- **Model selection.** The supplied split assigns 84 subjects to training, 28 to validation and 28 to testing. Of the 28 validation subjects, 14 were used for tuning and early stopping and 14 for calibration. The [run manifest](results/manifest.json) records the split, seeds and selected settings.
-- **Evaluation.** Average precision and AUROC pool nodes across subjects. Dice uses each subject’s true positive count only during evaluation. The [bootstrap](src/statistical_analysis.py) resamples whole subjects 2,000 times to keep each graph intact.
+## Reading the outputs
+
+- [predictions.csv](predictions.csv) contains one row per test subject and node, with columns `subject_id`, `node_id` and `prob_abnormal`.
+- [consolidated_results.csv](results/consolidated_results.csv) gives the overall scores and the breakdown by availability of modality B. The `ap` column scores the mean prediction across seeds. The `ap_mean` column averages the five individual scores.
+- [seeds.csv](results/seeds.csv) and [differences.csv](results/differences.csv) separate training variability from uncertainty across test subjects.
+- [node_changes.csv](results/node_changes.csv) records the logistic and graph ranks of every test node. Filter to `label = 1` and `change != 0` to see the recoveries and losses.
+- [manifest.json](results/manifest.json) records the configuration, validation split, selected epochs and final model choice.
+
+## Implementation choices
+
+Each adjacency matrix is only 68 × 68, so I used dense NumPy operations for [GraphSAGE](src/gnn.py). The [core tests](tests/test_core.py) check the gradients against finite differences. The matrix files carry no row labels. I use the supplied node order, 0–67, and check the tabular data against that order before training.
+
+The graph model and logistic regression use the same node features and B availability flag in the joint comparison. The simulation enters at the fusion stage. Only `b01` uses `resected` and `engel_1_seizure_free`. The true number of abnormal nodes determines the evaluation cutoff for Dice and never enters the model.
+
+## Acknowledgement
+
+AI was used to run checks, draft the documentation and to improve code quality.
